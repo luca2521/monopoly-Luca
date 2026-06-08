@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Monopoly Bank</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0e0b;
+    --surface: #1a1814;
+    --surface2: #252219;
+    --border: #3a3420;
+    --gold: #c9a84c;
+    --gold-light: #e8c96d;
+    --gold-dim: #7a6430;
+    --red: #c0392b;
+    --green: #1e8449;
+    --text: #e8dfc8;
+    --text-dim: #8a7d60;
+    --white: #f5f0e8;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Crimson Pro', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE TEXTURE */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0; opacity: 0.6;
+  }
+
+  /* SCREENS */
+  .screen { display: none; min-height: 100vh; position: relative; z-index: 1; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* LANDING */
+  #screen-landing {
+    align-items: center; justify-content: center;
+    padding: 2rem;
+    background: radial-gradient(ellipse at 50% 20%, #1e1a0e 0%, #0f0e0b 70%);
+  }
+
+  .logo-wrap { text-align: center; margin-bottom: 3rem; }
+
+  .logo-hat {
+    font-size: 4rem; display: block; margin-bottom: 0.5rem;
+    filter: drop-shadow(0 0 20px rgba(201,168,76,0.4));
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .logo-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.8rem, 6vw, 3rem);
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 40px rgba(201,168,76,0.3), 0 2px 0 #000;
+    line-height: 1.1;
+  }
+
+  .logo-sub {
+    font-size: 1rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-top: 0.5rem;
+  }
+
+  .divider {
+    width: 100%; max-width: 300px;
+    border: none; border-top: 1px solid var(--border);
+    margin: 0 auto 2.5rem;
+    position: relative;
+  }
+  .divider::after {
+    content: '◆';
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%,-50%);
+    background: var(--bg); padding: 0 0.5rem;
+    color: var(--gold-dim); font-size: 0.6rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    width: 100%; max-width: 360px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(201,168,76,0.1);
+  }
+
+  .card-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.75rem;
+    color: var(--gold-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 1.2rem;
+    text-align: center;
+  }
+
+  .input-group { margin-bottom: 1rem; }
+  .input-group label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.4rem;
+  }
+
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--white);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.1rem;
+    padding: 0.7rem 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus { border-color: var(--gold-dim); }
+
+  .btn {
+    width: 100%; padding: 0.85rem;
+    border: none; border-radius: 8px;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .btn::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 60%);
+  }
+
+  .btn-gold {
+    background: linear-gradient(135deg, #c9a84c, #a07c30);
+    color: #0f0e0b;
+  }
+  .btn-gold:hover { transform: translateY(-1px); box-shadow: 0 8px 25px rgba(201,168,76,0.3); }
+  .btn-gold:active { transform: translateY(0); }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-outline:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+  .btn-sm {
+    width: auto; padding: 0.4rem 0.9rem;
+    font-size: 0.65rem;
+  }
+  .btn-red { background: var(--red); color: white; }
+  .btn-green { background: var(--green); color: white; }
+  .btn-danger { background: #7b241c; color: #e8a090; border: 1px solid #c0392b; font-family: 'Crimson Pro', serif; font-size: 0.8rem; padding: 0.3rem 0.7rem; border-radius: 6px; cursor: pointer; }
+
+  .or-divider {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    margin: 1.2rem 0;
+    position: relative;
+  }
+  .or-divider::before, .or-divider::after {
+    content: '';
+    position: absolute; top: 50%; width: 40%;
+    border-top: 1px solid var(--border);
+  }
+  .or-divider::before { left: 0; }
+  .or-divider::after { right: 0; }
+
+  .error-msg {
+    background: rgba(192,57,43,0.15);
+    border: 1px solid rgba(192,57,43,0.3);
+    color: #e8a090;
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.9rem;
+    margin-top: 0.8rem;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  /* ─── GAME SCREEN ─── */
+  #screen-game {
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .game-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0.8rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 10;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+
+  .game-header-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.8rem;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+  }
+
+  .game-code-badge {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.3rem 0.7rem;
+    font-family: monospace;
+    font-size: 1rem;
+    color: var(--gold-light);
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .game-code-badge:hover { background: var(--surface2); }
+
+  .role-badge {
+    font-size: 0.7rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 20px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+  .role-banker { background: rgba(201,168,76,0.15); color: var(--gold); border: 1px solid var(--gold-dim); }
+  .role-player { background: rgba(52,152,219,0.15); color: #7fb3d3; border: 1px solid #2c6e8a; }
+
+  .game-body { flex: 1; padding: 1rem; display: flex; flex-direction: column; gap: 1rem; max-width: 600px; margin: 0 auto; width: 100%; }
+
+  /* MY BALANCE CARD */
+  .my-balance-card {
+    background: linear-gradient(135deg, #1a1812, #252219);
+    border: 1px solid var(--gold-dim);
+    border-radius: 16px;
+    padding: 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 40px rgba(201,168,76,0.08);
+  }
+  .my-balance-card::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(circle at 50% 50%, rgba(201,168,76,0.05) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .my-balance-label {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    margin-bottom: 0.3rem;
+  }
+  .my-balance-name {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.1rem;
+    color: var(--gold-light);
+    margin-bottom: 0.8rem;
+  }
+  .my-balance-amount {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(2.5rem, 10vw, 3.5rem);
+    font-weight: 900;
+    color: var(--white);
+    text-shadow: 0 0 30px rgba(201,168,76,0.2);
+    line-height: 1;
+  }
+  .my-balance-amount .currency { font-size: 0.5em; color: var(--gold); vertical-align: super; }
+
+  /* BANK BALANCE (banker view) */
+  .bank-balance-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .bank-balance-card .label { font-size: 0.8rem; color: var(--text-dim); }
+  .bank-balance-card .amount {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.3rem;
+    color: var(--gold);
+  }
+
+  /* SECTION */
+  .section-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+
+  /* PLAYERS LIST */
+  .players-list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+  .player-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    transition: border-color 0.2s;
+  }
+  .player-row:hover { border-color: var(--gold-dim); }
+  .player-row.is-me { border-color: var(--gold-dim); background: var(--surface2); }
+
+  .player-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%; flex-shrink: 0;
+    box-shadow: 0 0 8px currentColor;
+  }
+  .player-name { flex: 1; font-size: 1rem; }
+  .player-balance {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1rem;
+    color: var(--gold-light);
+  }
+
+  .banker-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+  /* TRANSFER PANEL */
+  .transfer-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+  }
+
+  .amount-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-end;
+  }
+  .amount-row .input-group { flex: 1; margin-bottom: 0; }
+
+  .quick-amounts {
+    display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.6rem;
+  }
+  .quick-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-dim);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.85rem;
+    padding: 0.3rem 0.6rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .quick-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+  /* SELECT */
+  select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--white);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    padding: 0.7rem 1rem;
+    outline: none;
+    appearance: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  select:focus { border-color: var(--gold-dim); }
+
+  .direction-tabs {
+    display: flex; gap: 0.4rem; margin-bottom: 0.8rem;
+  }
+  .dir-tab {
+    flex: 1; padding: 0.5rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-dim);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.9rem;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+  }
+  .dir-tab.active.give { background: rgba(30,132,73,0.2); border-color: var(--green); color: #5dbd7a; }
+  .dir-tab.active.take { background: rgba(192,57,43,0.2); border-color: var(--red); color: #e8a090; }
+  .dir-tab.active.p2p { background: rgba(52,152,219,0.15); border-color: #2c6e8a; color: #7fb3d3; }
+
+  /* HISTORY */
+  .history-list { display: flex; flex-direction: column; gap: 0.4rem; max-height: 280px; overflow-y: auto; }
+  .history-list::-webkit-scrollbar { width: 4px; }
+  .history-list::-webkit-scrollbar-track { background: var(--bg); }
+  .history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0.7rem;
+    background: var(--bg);
+    border-radius: 8px;
+    border-left: 3px solid transparent;
+    font-size: 0.9rem;
+    gap: 0.5rem;
+  }
+  .history-item.bank_give { border-color: var(--green); }
+  .history-item.bank_take { border-color: var(--red); }
+  .history-item.transfer { border-color: #2c6e8a; }
+  .history-item.system { border-color: var(--border); color: var(--text-dim); font-style: italic; }
+  .history-item.adjust { border-color: var(--gold-dim); }
+
+  .history-time { font-size: 0.75rem; color: var(--text-dim); flex-shrink: 0; }
+
+  .empty-state {
+    text-align: center;
+    color: var(--text-dim);
+    font-style: italic;
+    padding: 1.5rem;
+    font-size: 0.95rem;
+  }
+
+  /* SET BALANCE MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--gold-dim);
+    border-radius: 16px;
+    padding: 1.5rem;
+    width: 100%; max-width: 320px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+  }
+  .modal-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.9rem;
+    color: var(--gold);
+    margin-bottom: 1.2rem;
+    text-align: center;
+  }
+  .modal-btns { display: flex; gap: 0.6rem; margin-top: 1rem; }
+  .modal-btns .btn { font-size: 0.75rem; padding: 0.7rem; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(100px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.7rem 1.2rem;
+    font-size: 0.9rem;
+    color: var(--text);
+    z-index: 200;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    white-space: nowrap;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    max-width: 90vw;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success { border-color: var(--green); color: #5dbd7a; }
+  .toast.error { border-color: var(--red); color: #e8a090; }
+
+  /* CONNECTION DOT */
+  .conn-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #666;
+    transition: background 0.3s;
+  }
+  .conn-dot.connected { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .tab-btn {
+    flex: 1; padding: 0.5rem;
+    border: none; border-radius: 8px;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--gold);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: flex; flex-direction: column; gap: 1rem; }
+
+  /* WAITING */
+  #screen-wait {
+    align-items: center; justify-content: center;
+    padding: 2rem; text-align: center;
+    gap: 1rem;
+  }
+  .spinner {
+    width: 48px; height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (min-width: 500px) {
+    .banker-actions { flex-wrap: nowrap; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="screen-landing" class="screen active">
+  <div class="logo-wrap">
+    <span class="logo-hat">🎩</span>
+    <div class="logo-title">Monopoly Bank</div>
+    <div class="logo-sub">Banco digital multijugador</div>
+  </div>
+  <hr class="divider">
+  <div class="card">
+    <div class="card-title">⚑ Crear partida (Banco)</div>
+    <button class="btn btn-gold" onclick="createGame()">Crear nueva partida</button>
+    <div class="or-divider">o</div>
+    <div class="card-title">Unirse a partida</div>
+    <div class="input-group">
+      <label>Tu nombre</label>
+      <input type="text" id="input-name" placeholder="Ej: Luca" maxlength="16">
+    </div>
+    <div class="input-group">
+      <label>Código de partida</label>
+      <input type="text" id="input-code" placeholder="Ej: AB3X7" maxlength="5" style="text-transform:uppercase;letter-spacing:0.2em;font-size:1.3rem;">
+    </div>
+    <button class="btn btn-outline" onclick="joinGame()">Unirse →</button>
+    <div class="error-msg" id="landing-error"></div>
+  </div>
+</div>
+
+<!-- WAITING -->
+<div id="screen-wait" class="screen">
+  <div class="spinner"></div>
+  <div style="font-family:'Cinzel Decorative',serif;color:var(--gold);font-size:1rem;">Conectando...</div>
+</div>
+
+<!-- GAME -->
+<div id="screen-game" class="screen">
+  <div class="game-header">
+    <div class="game-header-title">🎩 Monopoly</div>
+    <div class="game-code-badge" onclick="copyCode()" title="Clic para copiar" id="header-code">──────</div>
+    <div style="display:flex;align-items:center;gap:0.5rem;">
+      <span class="role-badge" id="header-role">─</span>
+      <div class="conn-dot" id="conn-dot"></div>
+    </div>
+  </div>
+
+  <div class="game-body" id="game-body">
+    <!-- populated by JS -->
+  </div>
+</div>
+
+<!-- SET BALANCE MODAL -->
+<div class="modal-overlay" id="modal-setbal">
+  <div class="modal">
+    <div class="modal-title">Ajustar saldo</div>
+    <div style="color:var(--text-dim);font-size:0.9rem;margin-bottom:0.8rem;text-align:center;" id="modal-player-name">─</div>
+    <div class="input-group">
+      <label>Nuevo saldo</label>
+      <input type="number" id="modal-amount" placeholder="1500">
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-gold" onclick="confirmSetBalance()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let ws = null;
+let state = null;
+let myId = null;
+let myRole = null;
+let gameCode = null;
+let modalPlayerId = null;
+let activeTab = 'jugadores';
+
+// ─── WS ───
+function connect(onOpen) {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}`);
+
+  ws.onopen = () => {
+    document.getElementById('conn-dot').classList.add('connected');
+    onOpen();
+  };
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    handleMessage(msg);
+  };
+  ws.onclose = () => {
+    document.getElementById('conn-dot').classList.remove('connected');
+    showToast('Conexión perdida. Recargá la página.', 'error');
+  };
+  ws.onerror = () => {
+    showToast('Error de conexión.', 'error');
+  };
+}
+
+function handleMessage(msg) {
+  if (msg.type === 'error') { showToast(msg.message, 'error'); return; }
+  if (msg.type === 'joined') {
+    myId = msg.playerId;
+    myRole = msg.role;
+    gameCode = msg.gameCode;
+    applyState(msg.gameState);
+    showScreen('game');
+    document.getElementById('header-role').textContent = myRole === 'banker' ? '🏦 Banco' : '👤 Jugador';
+    document.getElementById('header-role').className = 'role-badge ' + (myRole === 'banker' ? 'role-banker' : 'role-player');
+    document.getElementById('header-code').textContent = gameCode;
+    renderGame();
+    return;
+  }
+  if (msg.type === 'state') {
+    applyState(msg);
+    renderGame();
+    return;
+  }
+}
+
+function applyState(s) {
+  state = s;
+}
+
+// ─── ACTIONS ───
+function createGame() {
+  showScreen('wait');
+  connect(() => ws.send(JSON.stringify({ type: 'create_game' })));
+}
+
+function joinGame() {
+  const name = document.getElementById('input-name').value.trim();
+  const code = document.getElementById('input-code').value.trim().toUpperCase();
+  if (!name) { showError('Ingresá tu nombre.'); return; }
+  if (code.length < 3) { showError('Ingresá el código de la partida.'); return; }
+  showScreen('wait');
+  connect(() => ws.send(JSON.stringify({ type: 'join_game', playerName: name, gameCode: code })));
+}
+
+// ─── RENDER ───
+function renderGame() {
+  if (!state) return;
+  const body = document.getElementById('game-body');
+  if (myRole === 'banker') renderBanker(body);
+  else renderPlayer(body);
+}
+
+function renderPlayer(body) {
+  const me = state.players.find(p => p.id === myId);
+  if (!me) { body.innerHTML = '<div class="empty-state">Esperando datos...</div>'; return; }
+
+  body.innerHTML = `
+    <div class="my-balance-card">
+      <div class="my-balance-label">Tu saldo actual</div>
+      <div class="my-balance-name">${me.name}</div>
+      <div class="my-balance-amount"><span class="currency">$</span>${me.balance.toLocaleString()}</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn ${activeTab==='jugadores'?'active':''}" onclick="switchTab('jugadores')">Jugadores</button>
+      <button class="tab-btn ${activeTab==='transferir'?'active':''}" onclick="switchTab('transferir')">Transferir</button>
+      <button class="tab-btn ${activeTab==='historial'?'active':''}" onclick="switchTab('historial')">Historial</button>
+    </div>
+
+    <div class="tab-panel ${activeTab==='jugadores'?'active':''}" id="tab-jugadores">
+      <div class="section-title">Jugadores en la partida</div>
+      <div class="players-list">
+        ${state.players.map(p => `
+          <div class="player-row ${p.id===myId?'is-me':''}">
+            <div class="player-dot" style="background:${p.color};color:${p.color}"></div>
+            <div class="player-name">${p.name}${p.id===myId?' <span style="font-size:0.75rem;color:var(--text-dim)">(vos)</span>':''}</div>
+            <div class="player-balance">$${p.balance.toLocaleString()}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="tab-panel ${activeTab==='transferir'?'active':''}" id="tab-transferir">
+      ${renderTransferPanel(me)}
+    </div>
+
+    <div class="tab-panel ${activeTab==='historial'?'active':''}" id="tab-historial">
+      ${renderHistory()}
+    </div>
+  `;
+}
+
+function renderTransferPanel(me) {
+  const others = state.players.filter(p => p.id !== myId);
+  if (others.length === 0) return '<div class="empty-state">No hay otros jugadores aún.</div>';
+  return `
+    <div class="transfer-panel">
+      <div class="section-title">Enviar dinero a</div>
+      <div class="input-group">
+        <select id="p2p-to">
+          ${others.map(p => `<option value="${p.id}">${p.name} ($${p.balance.toLocaleString()})</option>`).join('')}
+        </select>
+      </div>
+      <div class="input-group" style="margin-top:0.8rem;">
+        <label>Monto</label>
+        <input type="number" id="p2p-amount" placeholder="200" min="1">
+      </div>
+      <div class="quick-amounts">
+        ${[50,100,200,500,1000].map(a => `<button class="quick-btn" onclick="setAmt('p2p-amount',${a})">$${a}</button>`).join('')}
+      </div>
+      <button class="btn btn-gold" style="margin-top:1rem;" onclick="sendP2P()">Transferir →</button>
+    </div>`;
+}
+
+function renderBanker(body) {
+  body.innerHTML = `
+    <div class="bank-balance-card">
+      <div>
+        <div class="label">Reserva del Banco</div>
+      </div>
+      <div class="amount">$${(state.bankBalance||0).toLocaleString()}</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn ${activeTab==='jugadores'?'active':''}" onclick="switchTab('jugadores')">Jugadores</button>
+      <button class="tab-btn ${activeTab==='banco'?'active':''}" onclick="switchTab('banco')">Operaciones</button>
+      <button class="tab-btn ${activeTab==='historial'?'active':''}" onclick="switchTab('historial')">Historial</button>
+    </div>
+
+    <div class="tab-panel ${activeTab==='jugadores'?'active':''}" id="tab-jugadores">
+      <div class="section-title">Jugadores</div>
+      ${state.players.length===0?'<div class="empty-state">Esperando jugadores...<br>Compartí el código <strong style="color:var(--gold)">${gameCode}</strong></div>':''}
+      <div class="players-list">
+        ${state.players.map(p => `
+          <div class="player-row">
+            <div class="player-dot" style="background:${p.color};color:${p.color}"></div>
+            <div class="player-name">${p.name}</div>
+            <div class="player-balance">$${p.balance.toLocaleString()}</div>
+            <div class="banker-actions">
+              <button class="btn-danger" onclick="openSetBalance('${p.id}','${p.name}',${p.balance})">✎</button>
+              <button class="btn-danger" onclick="removePlayer('${p.id}','${p.name}')">✕</button>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="tab-panel ${activeTab==='banco'?'active':''}" id="tab-banco">
+      ${renderBankerOps()}
+    </div>
+
+    <div class="tab-panel ${activeTab==='historial'?'active':''}" id="tab-historial">
+      ${renderHistory()}
+    </div>
+  `;
+}
+
+function renderBankerOps() {
+  if (state.players.length === 0) return '<div class="empty-state">Agregá jugadores primero.</div>';
+  const dir = window._bankDir || 'give';
+  return `
+    <div class="transfer-panel">
+      <div class="direction-tabs">
+        <div class="dir-tab ${dir==='give'?'active give':''}" onclick="setBankDir('give')">+ Dar dinero</div>
+        <div class="dir-tab ${dir==='take'?'active take':''}" onclick="setBankDir('take')">− Cobrar</div>
+      </div>
+      <div class="input-group">
+        <label>Jugador</label>
+        <select id="bank-player">
+          ${state.players.map(p => `<option value="${p.id}">${p.name} ($${p.balance.toLocaleString()})</option>`).join('')}
+        </select>
+      </div>
+      <div class="input-group" style="margin-top:0.8rem;">
+        <label>Monto</label>
+        <input type="number" id="bank-amount" placeholder="200" min="1">
+      </div>
+      <div class="quick-amounts">
+        ${[50,100,200,500,1000,2000].map(a => `<button class="quick-btn" onclick="setAmt('bank-amount',${a})">$${a}</button>`).join('')}
+      </div>
+      <button class="btn ${dir==='give'?'btn-green':'btn-red'} btn" style="margin-top:1rem;width:100%;font-family:'Cinzel Decorative',serif;font-size:0.75rem;letter-spacing:0.1em;padding:0.85rem;border-radius:8px;border:none;cursor:pointer;" onclick="doBankTransfer()">
+        ${dir==='give'?'💰 Dar dinero':'🏦 Cobrar al jugador'}
+      </button>
+    </div>`;
+}
+
+function renderHistory() {
+  const h = [...(state.history||[])].reverse();
+  if (h.length === 0) return `<div class="empty-state">Sin transacciones aún.</div>`;
+  return `<div class="history-list">${h.map(e => `
+    <div class="history-item ${e.type}">
+      <span>${e.text}</span>
+      <span class="history-time">${e.time}</span>
+    </div>`).join('')}</div>`;
+}
+
+// ─── INTERACCIONES ───
+function switchTab(tab) {
+  activeTab = tab;
+  renderGame();
+}
+
+function setBankDir(dir) {
+  window._bankDir = dir;
+  renderGame();
+}
+
+function setAmt(inputId, val) {
+  const el = document.getElementById(inputId);
+  if (el) el.value = val;
+}
+
+function sendP2P() {
+  const toId = document.getElementById('p2p-to')?.value;
+  const amount = parseInt(document.getElementById('p2p-amount')?.value);
+  if (!toId || !amount || amount <= 0) { showToast('Ingresá un monto válido.', 'error'); return; }
+  ws.send(JSON.stringify({ type: 'player_transfer', fromId: myId, toId, amount }));
+  document.getElementById('p2p-amount').value = '';
+  showToast('Transferencia enviada ✓', 'success');
+}
+
+function doBankTransfer() {
+  const playerId = document.getElementById('bank-player')?.value;
+  const amount = parseInt(document.getElementById('bank-amount')?.value);
+  const direction = window._bankDir || 'give';
+  if (!playerId || !amount || amount <= 0) { showToast('Ingresá un monto válido.', 'error'); return; }
+  ws.send(JSON.stringify({ type: 'bank_transfer', playerId, amount, direction }));
+  document.getElementById('bank-amount').value = '';
+  showToast(direction === 'give' ? 'Dinero entregado ✓' : 'Cobro realizado ✓', 'success');
+}
+
+function openSetBalance(id, name, current) {
+  modalPlayerId = id;
+  document.getElementById('modal-player-name').textContent = name;
+  document.getElementById('modal-amount').value = current;
+  document.getElementById('modal-setbal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modal-setbal').classList.remove('show');
+  modalPlayerId = null;
+}
+
+function confirmSetBalance() {
+  const balance = parseInt(document.getElementById('modal-amount').value);
+  if (isNaN(balance)) { showToast('Saldo inválido.', 'error'); return; }
+  ws.send(JSON.stringify({ type: 'set_balance', playerId: modalPlayerId, balance }));
+  closeModal();
+  showToast('Saldo ajustado ✓', 'success');
+}
+
+function removePlayer(id, name) {
+  if (!confirm(`¿Eliminás a ${name} de la partida?`)) return;
+  ws.send(JSON.stringify({ type: 'remove_player', playerId: id }));
+}
+
+function copyCode() {
+  if (!gameCode) return;
+  navigator.clipboard.writeText(gameCode).then(() => showToast('Código copiado: ' + gameCode, 'success'));
+}
+
+// ─── UI UTILS ───
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+}
+
+function showError(msg) {
+  const el = document.getElementById('landing-error');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+let toastTimer;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// init
+window._bankDir = 'give';
+document.getElementById('input-code').addEventListener('input', function() {
+  this.value = this.value.toUpperCase();
+});
+document.getElementById('input-code').addEventListener('keydown', e => { if (e.key === 'Enter') joinGame(); });
+</script>
+</body>
+</html>
